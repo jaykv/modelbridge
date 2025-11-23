@@ -1,0 +1,74 @@
+{
+    "name": "dynamic-model-chat-provider",
+    "displayName": "Dynamic Model Chat Provider",
+    "description": "Dynamically register Language Model Chat Providers from configuration",
+    "version": "0.0.1",
+    "engines": {
+        "vscode": "^1.93.0"
+    },
+    "categories": [
+        "AI",
+        "Chat"
+    ],
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "main": "./out/extension.js",
+    "contributes": {
+        "configuration": {
+            "title": "Dynamic Chat Providers",
+            "properties": {
+                "dynamicChatProviders.providers": {
+                    "type": "array",
+                    "description": "List of OpenAI-compatible chat providers to register.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "Display name for the provider."
+                            },
+                            "id": {
+                                "type": "string",
+                                "description": "Unique ID for the provider."
+                            },
+                            "baseUrl": {
+                                "type": "string",
+                                "description": "Base URL of the OpenAI-compatible API (e.g., http://localhost:1234/v1)."
+                            },
+                            "apiKey": {
+                                "type": "string",
+                                "description": "API Key for the provider."
+                            },
+                            "modelName": {
+                                "type": "string",
+                                "description": "The model name to send in the API request body"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "id",
+                            "baseUrl"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "scripts": {
+        "vscode:prepublish": "npm run compile",
+        "compile": "tsc -p ./",
+        "watch": "tsc -watch -p ./",
+        "pretest": "npm run compile && npm run lint",
+        "lint": "eslint src --ext ts",
+        "test": "node ./out/test/runTest.js"
+    },
+    "devDependencies": {
+        "@types/vscode": "^1.93.0",
+        "@types/node": "20.x",
+        "@typescript-eslint/eslint-plugin": "^7.0.0",
+        "@typescript-eslint/parser": "^7.0.0",
+        "eslint": "^8.56.0",
+        "typescript": "^5.3.0"
+    }
+}
