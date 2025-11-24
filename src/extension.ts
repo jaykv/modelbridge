@@ -12,7 +12,7 @@ export function activate(context: vscode.ExtensionContext) {
     // The ID here 'dynamic-chat-provider' is the *extension's* identifier for this provider.
 
     context.subscriptions.push(
-        vscode.lm.registerLanguageModelChatProvider('model-bridge', provider)
+        vscode.lm.registerLanguageModelChatProvider('modelbridge', provider)
     );
 
     context.subscriptions.push(vscode.commands.registerCommand('modelBridge.setApiKey', async () => {

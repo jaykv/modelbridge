@@ -1,8 +1,14 @@
 {
     "name": "model-bridge",
+    "publisher": "jaykv",
     "displayName": "ModelBridge",
     "description": "Bridge any LLM to VS Code: Dynamic, configurable chat providers for OpenAI, Anthropic, and more.",
     "version": "0.0.1",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/jaykv/model-bridge"
+    },
     "engines": {
         "vscode": "^1.93.0"
     },
@@ -69,6 +75,12 @@
                 "command": "modelBridge.setApiKey",
                 "title": "ModelBridge: Set API Key"
             }
+        ],
+        "languageModelChatProviders": [
+            {
+                "vendor": "modelbridge",
+                "displayName": "modelbridge"
+            }
         ]
     },
     "scripts": {
@@ -77,7 +89,8 @@
         "watch": "tsc -watch -p ./",
         "pretest": "npm run compile && npm run lint",
         "lint": "eslint src --ext ts",
-        "test": "node ./out/test/runTest.js"
+        "test": "node ./out/test/runTest.js",
+        "package": "vsce package"
     },
     "devDependencies": {
         "@types/json-schema": "^7.0.15",

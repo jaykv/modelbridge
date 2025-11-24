@@ -62,13 +62,16 @@ export class DynamicChatProvider implements vscode.LanguageModelChatProvider {
 
                 for (const model of models) {
                     allModels.push({
-                        id: `${provider.id}/${model.id}`, // Unique ID: providerId/modelId
+                        id: `${provider.id}${model.id}`, // Unique ID: providerId/modelId
                         name: model.id,
-                        family: model.id,
+                        family: 'copilot',
                         version: '1.0',
-                        maxInputTokens: 4096, // Default approximation
-                        maxOutputTokens: 4096, // Default approximation
-                        capabilities: {} // Default capabilities
+                        maxInputTokens: 120000, // Default approximation
+                        maxOutputTokens: 8192, // Default approximation
+                        capabilities: {
+                            "imageInput": true,
+                            "toolCalling": true
+                        } // Default capabilities
                     });
                 }
             } catch (error) {
@@ -237,7 +240,7 @@ export class DynamicChatProvider implements vscode.LanguageModelChatProvider {
         if (provider.providerType === 'anthropic') {
             // If the user provided a modelName, we'll use that.
             // We can't easily fetch models from Anthropic API dynamically in a standard way.
-            return [];
+            return [{ "id": "unknown", "created": 0, "object": "test", "owned_by": "test" }];
         }
 
         const apiKey = await this.getApiKey(provider);
