@@ -1,7 +1,7 @@
 {
-    "name": "dynamic-model-chat-provider",
-    "displayName": "Dynamic Model Chat Provider",
-    "description": "Dynamically register Language Model Chat Providers from configuration",
+    "name": "model-bridge",
+    "displayName": "ModelBridge",
+    "description": "Bridge any LLM to VS Code: Dynamic, configurable chat providers for OpenAI, Anthropic, and more.",
     "version": "0.0.1",
     "engines": {
         "vscode": "^1.93.0"
@@ -16,33 +16,43 @@
     "main": "./out/extension.js",
     "contributes": {
         "configuration": {
-            "title": "Dynamic Chat Providers",
+            "title": "ModelBridge",
             "properties": {
-                "dynamicChatProviders.providers": {
+                "modelBridge.providers": {
                     "type": "array",
-                    "description": "List of OpenAI-compatible chat providers to register.",
+                    "description": "List of dynamic chat providers",
                     "items": {
                         "type": "object",
                         "properties": {
                             "name": {
                                 "type": "string",
-                                "description": "Display name for the provider."
+                                "description": "Display name of the provider"
                             },
                             "id": {
                                 "type": "string",
-                                "description": "Unique ID for the provider."
+                                "description": "Unique ID for the provider"
                             },
                             "baseUrl": {
                                 "type": "string",
-                                "description": "Base URL of the OpenAI-compatible API (e.g., http://localhost:1234/v1)."
+                                "description": "Base URL of the API"
                             },
-                            "apiKey": {
+                            "providerType": {
                                 "type": "string",
-                                "description": "API Key for the provider."
+                                "enum": [
+                                    "openai",
+                                    "anthropic"
+                                ],
+                                "default": "openai",
+                                "description": "Type of the provider (openai or anthropic)"
+                            },
+                            "requiresApiKey": {
+                                "type": "boolean",
+                                "description": "Whether this provider requires an API key",
+                                "default": true
                             },
                             "modelName": {
                                 "type": "string",
-                                "description": "The model name to send in the API request body"
+                                "description": "Optional: Specific model name to use if /models endpoint fails or for default"
                             }
                         },
                         "required": [
@@ -53,7 +63,13 @@
                     }
                 }
             }
-        }
+        },
+        "commands": [
+            {
+                "command": "modelBridge.setApiKey",
+                "title": "ModelBridge: Set API Key"
+            }
+        ]
     },
     "scripts": {
         "vscode:prepublish": "npm run compile",
@@ -73,6 +89,7 @@
         "typescript": "^5.3.0"
     },
     "dependencies": {
+        "@ai-sdk/anthropic": "^2.0.45",
         "@ai-sdk/openai-compatible": "^1.0.27",
         "ai": "^5.0.100",
         "zod": "^4.1.12"
