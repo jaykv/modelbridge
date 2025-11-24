@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { streamText } from 'ai';
 
 interface ProviderConfig {
     name: string;
@@ -31,6 +33,7 @@ export class DynamicChatProvider implements vscode.LanguageModelChatProvider {
         for (const provider of providers) {
             try {
                 // Fetch models from the provider
+                // We still use fetch here as the AI SDK is primarily for generation
                 const models = await this.fetchModels(provider);
                 for (const model of models) {
                     allModels.push({
@@ -75,9 +78,9 @@ export class DynamicChatProvider implements vscode.LanguageModelChatProvider {
 
         const config = vscode.workspace.getConfiguration('dynamicChatProviders');
         const providers = config.get<ProviderConfig[]>('providers') || [];
-        const provider = providers.find((p: ProviderConfig) => p.id === providerId);
+        const providerConfig = providers.find((p: ProviderConfig) => p.id === providerId);
 
-        if (!provider) {
+        if (!providerConfig) {
             throw new Error(`Provider ${providerId} not found`);
         }
 
@@ -94,63 +97,25 @@ export class DynamicChatProvider implements vscode.LanguageModelChatProvider {
             return {
                 role: m.role === vscode.LanguageModelChatMessageRole.User ? 'user' : 'assistant',
                 content: content
-            };
+            } as const;
         });
 
-        // Use the specific model ID requested
-        const requestBody = {
-            model: modelId,
-            messages: messagesPayload,
-            stream: true
-        };
+        const provider = createOpenAICompatible({
+            name: providerConfig.id,
+            baseURL: providerConfig.baseUrl,
+            headers: {
+                'Authorization': `Bearer ${providerConfig.apiKey}`
+            }
+        });
 
         try {
-            const response = await fetch(`${provider.baseUrl}/chat/completions`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${provider.apiKey}`
-                },
-                body: JSON.stringify(requestBody)
+            const result = await streamText({
+                model: provider(modelId),
+                messages: messagesPayload,
             });
 
-            if (!response.ok) {
-                const text = await response.text();
-                throw new Error(`API request failed: ${response.status} ${text}`);
-            }
-
-            if (!response.body) {
-                throw new Error('No response body');
-            }
-
-            // Handle streaming response
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder('utf-8');
-            let buffer = '';
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
-
-                for (const line of lines) {
-                    const trimmed = line.trim();
-                    if (trimmed === '' || trimmed === 'data: [DONE]') continue;
-                    if (trimmed.startsWith('data: ')) {
-                        try {
-                            const json = JSON.parse(trimmed.substring(6));
-                            const content = json.choices[0]?.delta?.content;
-                            if (content) {
-                                progress.report(new vscode.LanguageModelTextPart(content));
-                            }
-                        } catch (e) {
-                            console.error('Error parsing stream chunk:', e);
-                        }
-                    }
-                }
+            for await (const textPart of result.textStream) {
+                progress.report(new vscode.LanguageModelTextPart(textPart));
             }
 
         } catch (error) {
